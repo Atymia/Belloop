@@ -88,7 +88,7 @@ struct SettingsView: View {
 // one place for every address the app opens, easy to change
 enum AppLinks {
     // the same address we gave Apple as the TestFlight feedback email
-    static let email = "alpha.cerbero@gmail.com"
+    static let email = "belloopapp@icloud.com"
     static let privacy = URL(string: "https://atymia.github.io/belloop-privacy/")!
     // no accounts and nothing to buy, so Apple's standard license is enough for now
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
