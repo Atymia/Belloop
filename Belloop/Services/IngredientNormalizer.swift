@@ -7,8 +7,9 @@ struct ProductName {
     @Guide(description: """
         What the product is, in English, lowercase, generic, no brand and no quantity. \
         Name the product itself, never one of its ingredients. \
+        Drinks keep the word drink or juice. \
         Examples: 'milk', 'chicken breast', 'pesto', 'passata', 'digestive biscuits', \
-        'hot chocolate mix', 'chocolate corn cakes', 'protein bar'
+        'hot chocolate mix', 'chocolate corn cakes', 'protein bar', 'blood orange juice drink'
         """)
     var product: String
 }
@@ -28,7 +29,9 @@ enum IngredientNormalizer {
     // v7: no more italian dictionary, Apple's translator does it
     // v8: the language comes from the shop country too, not only the phone's language
     //     (a phone in English with "Latte" typed in Italian found nothing)
-    static let version = 8
+    // v9: stricter matching (cereal bars were a Mars Bar), drinks and snacks only by their
+    //     category, and the model keeps drinks as drinks ("Arancia Rossa" juice drink isn't an orange)
+    static let version = 9
 
     struct Keyword: Sendable {
         let value: String
@@ -191,7 +194,8 @@ enum IngredientNormalizer {
             and say what they are. \
             A product is never one of its ingredients: "Gallette di mais al cioccolato" are \
             chocolate corn cakes (a snack), not corn and not chocolate; "Ciobar" is a hot chocolate mix \
-            (a drink), not chocolate; a protein bar with nuts is a snack, not nuts. \
+            (a drink), not chocolate; a protein bar with nuts is a snack, not nuts; \
+            a blood orange juice drink is a drink, not an orange. \
             Prepared foods keep their own name: "Pesto alla genovese" is pesto, not basil. \
             Read the name in the language of the shop country first, because the same word \
             can mean something else in English.

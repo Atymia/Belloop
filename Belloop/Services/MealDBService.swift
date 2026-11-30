@@ -120,11 +120,29 @@ actor MealDBCatalog {
 }
 
 // MARK: - Matching: "whole milk" -> "Milk"
+// the ingredient can be more general than the product ("whole milk" -> Milk),
+// never more specific: "bars" isn't "Mars Bar", "corn" isn't "Creamed Corn".
+// before, a word inside a longer ingredient was accepted too, and with TheMealDB's list that gave
+// sodas -> Bicarbonate Of Soda, vegetables -> Vegetable Oil, juices -> Lemon Juice, cereal bars -> Mars Bar
 enum IngredientMatcher {
     // the keyword first, then the OFF categories (most specific first)
     static func catalogName(for info: IngredientInfo, in catalog: [String]) -> String? {
-        bestMatch(for: info.keyword, in: catalog)
-            ?? info.categories.reversed().lazy.compactMap { categoryMatch(for: $0, in: catalog) }.first
+        let fromCategories = info.categories.reversed().lazy.compactMap { categoryMatch(for: $0, in: catalog) }
+        // eaten or drunk as it is: only its own category counts, if it's an ingredient by name
+        if isReadyToEat(info) { return fromCategories.first }
+        return bestMatch(for: info.keyword, in: catalog) ?? fromCategories.first
+    }
+
+    // Open Food Facts files every drink under "Beverages", snacks (bars, biscuits, crisps, sweets)
+    // under "Snacks", ready meals under "Meals" and dessert cups under "Desserts", the same way in
+    // every language (like "Pastas" below). you eat or drink those as they are, so they only get
+    // recipes when their own category is an ingredient by name: "Dark chocolates" -> Dark Chocolate,
+    // "Coconut milks" -> Coconut Milk. a drink made with blood orange juice isn't an orange,
+    // cereal bars aren't a Mars Bar, chocolate corn cakes aren't corn and chocolate
+    private static let readyToEat: Set<String> = ["beverages", "snacks", "meals", "desserts"]
+
+    static func isReadyToEat(_ info: IngredientInfo) -> Bool {
+        info.categories.contains { readyToEat.contains($0) }
     }
 
     private static let stopwords: Set<String> = ["of", "and", "the", "with", "in", "a", "for"]
@@ -146,38 +164,28 @@ enum IngredientMatcher {
         let entries = catalog.map(Entry.init)
 
         // exact match
-        let full = Set(orderedTokens(keyword))
-        if !full.isEmpty, let exact = entries.first(where: { $0.tokens == full }) { return exact.name }
+        if let exact = same(orderedTokens(keyword), in: entries) { return exact.name }
 
         // "hazelnut spread with cocoa" is a spread, so only the first part counts
         let ordered = orderedTokens(mainPart(of: keyword))
-        let key = Set(ordered)
         guard let head = ordered.last else { return nil }
+        if let exact = same(ordered, in: entries) { return exact.name }
 
-        // same words
-        if let exact = entries.first(where: { $0.tokens == key }) { return exact.name }
-        // keyword contains the ingredient ("whole milk" has "milk"), longest one wins.
-        // it has to be the last word though: "whole milk" -> milk is fine
-        // but "basil pesto" -> basil is wrong, pesto isn't basil
-        let inside = entries.filter { !$0.tokens.isEmpty && $0.tokens.isSubset(of: key) && $0.tokens.contains(head) }
-        if let best = inside.max(by: { $0.tokens.count < $1.tokens.count }) { return best.name }
-        // ingredients that contain the keyword. TheMealDB's own list decides, no word lists.
-        // before, the shortest one won, and in a test with 168 names typed by hand that gave
-        // grapes -> Grape Tomatoes, corn -> Corn Tortillas, beans -> Borlotti Beans
-        let containing = entries.filter { key.isSubset(of: $0.tokens) }
-        // only one: fine ("penne" -> "Penne Rigate", "anchovies" -> "Anchovy Fillet"), unless the
-        // keyword only describes another food: grapes aren't "Grape Tomatoes", Tomatoes is an
-        // ingredient of its own
-        if containing.count == 1, let only = containing.first {
-            let singles = Set(entries.filter { $0.tokens.count == 1 }.compactMap(\.last))
-            let describesAnother = only.last.map { !key.contains($0) && singles.contains($0) } ?? false
-            return describesAnother ? nil : only.name
-        }
-        // several: only if exactly one has the keyword as its main word ("corn" -> "Creamed Corn").
-        // "beans" or "pasta" have a dozen kinds, picking one was a guess: the title search does better
-        let main = containing.filter { entry in entry.last.map { key.contains($0) } ?? false }
-        return main.count == 1 ? main.first?.name : nil
-        // nothing found: better to skip the product than use a wrong one
+        // the keyword contains the ingredient ("whole milk" has "milk"), longest one wins.
+        // same main word though: "whole milk" -> milk is fine, but "basil pesto" isn't basil
+        let key = Set(ordered)
+        let inside = entries.filter { !$0.tokens.isEmpty && $0.tokens.isSubset(of: key) && $0.last == head }
+        return inside.max(by: { $0.tokens.count < $1.tokens.count })?.name
+        // nothing more: an ingredient that only contains the keyword is a guess
+        // (in a test with 168 names typed by hand: corn -> Creamed Corn, artichokes -> Jerusalem
+        // Artichokes). better to skip the product, or let the title search try (pesto, beans)
+    }
+
+    // the same words with the same main word: "chocolate milk" isn't "Milk Chocolate"
+    private static func same(_ ordered: [String], in entries: [Entry]) -> Entry? {
+        guard let last = ordered.last else { return nil }
+        let key = Set(ordered)
+        return entries.first { $0.tokens == key && $0.last == last }
     }
 
     private static func mainPart(of keyword: String) -> String {
@@ -189,18 +197,10 @@ enum IngredientMatcher {
         return text
     }
 
-    // for OFF categories: an exact match, or a one-word category inside a longer ingredient
-    // ("digestives" -> "Digestive Biscuits").
-    // nothing looser: categories are too broad to guess from (Ciobar is filed under "cocoa powders",
-    // chocolate corn cakes under "cereals", but you can't cook with them like that)
+    // for OFF categories: exact matches only ("semi skimmed milks" -> Semi-skimmed Milk).
+    // categories are too broad to guess from: "bars" became Mars Bar, "sodas" Bicarbonate Of Soda
     static func categoryMatch(for category: String, in catalog: [String]) -> String? {
-        let ordered = orderedTokens(mainPart(of: category))
-        let key = Set(ordered)
-        guard !key.isEmpty else { return nil }
-        let entries = catalog.map(Entry.init)
-        if let exact = entries.first(where: { $0.tokens == key }) { return exact.name }
-        guard ordered.count == 1 else { return nil }
-        return entries.filter { key.isSubset(of: $0.tokens) }.min(by: { $0.tokens.count < $1.tokens.count })?.name
+        same(orderedTokens(mainPart(of: category)), in: catalog.map(Entry.init))?.name
     }
 
     // MARK: Pasta
@@ -215,9 +215,7 @@ enum IngredientMatcher {
 
     // same words only ("rigatoni" -> "Rigatoni"), nothing looser
     static func exactMatch(for keyword: String, in catalog: [String]) -> String? {
-        let key = Set(orderedTokens(keyword))
-        guard !key.isEmpty else { return nil }
-        return catalog.first { Set(orderedTokens($0)) == key }
+        same(orderedTokens(keyword), in: catalog.map(Entry.init))?.name
     }
 
     // if it's not an ingredient, maybe we can find it in recipe titles
@@ -293,7 +291,8 @@ enum MealDBService {
                 }
             } else if let match = IngredientMatcher.catalogName(for: info, in: catalog) {
                 groups[match, default: []].append(info)
-            } else if let term = IngredientMatcher.titleTerm(keyword: info.keyword) {
+            } else if !IngredientMatcher.isReadyToEat(info), let term = IngredientMatcher.titleTerm(keyword: info.keyword) {
+                // not for drinks and snacks: "cola" or "biscuits" in a title isn't the same thing
                 pending.append(Lookup(infos: [info], ingredient: nil, title: term))
             } else {
                 unused.append(info.name)
