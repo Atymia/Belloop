@@ -53,9 +53,7 @@ struct ScannerSheet: View {
         "Can't find it? Move a little farther away so it's in focus, or turn on the flashlight."
     }
 
-    // the one line that says what to do next. it's also the progress: it changes when the
-    // barcode or the date is found, so there's no separate status at the top anymore
-    // (two labels side by side in a panel looked like a segmented control to tap)
+    // the one line that says what to do next (what's been found is at the top)
     private var hintText: LocalizedStringResource {
         switch hint {
         case .holdSteady: return "Date found — hold steady…"
@@ -106,6 +104,7 @@ struct ScannerSheet: View {
                         .ignoresSafeArea()
 
                         VStack(spacing: 12) {
+                            status
                             Spacer()
                             // just text on the camera, no panel and no dark fade behind it:
                             // it explains, it isn't a button. the soft shadow keeps it readable
@@ -186,6 +185,77 @@ struct ScannerSheet: View {
                 }
             }
         }
+    }
+
+    // MARK: - What's been found
+    // two lines of text right on the camera, white with a soft shadow like the hint below.
+    // no panel, no capsule and no glass: those are how iOS 26 draws things you tap, and the
+    // old panel looked like a segmented control. the symbol turns into a green checkmark when
+    // something is found: both the shape and the color change, so it reads without color too
+    private var status: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 20) {
+                barcodeStatus
+                dateStatus
+            }
+            // bigger text: one under the other
+            VStack(alignment: .leading, spacing: 8) {
+                barcodeStatus
+                dateStatus
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+    }
+
+    @ViewBuilder
+    private var dateStatus: some View {
+        if result.date != nil {
+            line("Expiration date", symbol: "checkmark.circle.fill", color: Color("StatusFresh"), value: Text("Found"))
+        } else {
+            line("Expiration date", symbol: "calendar", color: nil, value: Text("Not found yet"))
+        }
+    }
+
+    @ViewBuilder
+    private var barcodeStatus: some View {
+        switch result.lookup {
+        case .notAsked:
+            line("Barcode", symbol: "barcode", color: nil, value: Text("Not found yet"))
+        case .searching:
+            line("Looking it up…", symbol: "magnifyingglass", color: nil, value: Text("Checking the database"))
+        case .found:
+            line("Barcode", symbol: "checkmark.circle.fill", color: Color("StatusFresh"), value: Text("Found"))
+        case .unknown:
+            line("Unknown product", symbol: "questionmark.circle.fill", color: Color("StatusSoon"), value: Text("Not in the database"))
+        case .storeLabel:
+            line("Shop label", symbol: "tag.circle.fill", color: Color("StatusSoon"), value: Text("Not in the database"))
+        case .offline:
+            line("No connection", symbol: "exclamationmark.circle.fill", color: Color("StatusSoon"), value: Text("Couldn't check the product"))
+        }
+    }
+
+    // the words stay white so they're readable on any package. a colored symbol is a filled
+    // circle with a white mark inside (green = found, orange = needs your attention)
+    private func line(_ title: LocalizedStringKey, symbol: String, color: Color?, value: Text) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            if let color {
+                Image(systemName: symbol)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, color)
+            } else {
+                Image(systemName: symbol)
+            }
+        }
+        .contentTransition(.symbolEffect(.replace))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value)
     }
 
     // yellow when it's on, like the flash in Camera: before, you only noticed from the light

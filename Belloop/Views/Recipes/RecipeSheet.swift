@@ -169,7 +169,10 @@ struct RecipeSheet: View {
         var shown = results[type]?.shownIDs ?? []
         let chosen = await IngredientNormalizer.resolve(items)
         let chosenIDs = Set(items.map(\.uid))
-        let others = await IngredientNormalizer.resolve(pantry.filter { !chosenIDs.contains($0.uid) }, limit: 12)
+        // the rest of the pantry, for "Also from your pantry". nothing past its date:
+        // using an expired product is your choice, so it only counts if you pick it yourself
+        let others = await IngredientNormalizer.resolve(
+            pantry.filter { !chosenIDs.contains($0.uid) && !$0.isExpired }, limit: 12)
 
         // a product typed by hand is still waiting for Apple's translator, because its language
         // isn't on the phone yet: Apple's sheet asks to download it, then the search runs again.

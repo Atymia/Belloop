@@ -471,7 +471,6 @@
       }
     },
     "Checking the database" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -591,7 +590,6 @@
       }
     },
     "Couldn't check the product" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -985,7 +983,6 @@
       }
     },
     "Found" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -1188,7 +1185,6 @@
       }
     },
     "Looking it up…" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -1319,7 +1315,6 @@
       }
     },
     "No connection" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -1438,7 +1433,6 @@
       }
     },
     "Not found yet" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -1449,7 +1443,6 @@
       }
     },
     "Not in the database" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -2121,7 +2114,6 @@
       }
     },
     "Shop label" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -2652,7 +2644,6 @@
       }
     },
     "Unknown product" : {
-      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
