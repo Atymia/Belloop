@@ -226,6 +226,16 @@ enum IngredientMatcher {
         return keyword
     }
 
+    // a title search for "biscuits" finds Anzac biscuits and Mamoul (Eid biscuits): those
+    // recipes make biscuits, they don't use them. it's the main word of the title (or of the part
+    // in brackets) that says what you're making. "Spaghetti with pesto" and "Pesto Pasta" use pesto,
+    // "Basil Pesto" makes it
+    static func titleMakes(_ title: String, term: String) -> Bool {
+        guard let key = orderedTokens(term).last else { return false }
+        let parts = title.split(whereSeparator: { "()[],".contains($0) })
+        return parts.contains { orderedTokens(mainPart(of: String($0))).last == key }
+    }
+
     private static func orderedTokens(_ text: String) -> [String] {
         text.lowercased()
             .split(whereSeparator: { !$0.isLetter })
@@ -338,9 +348,13 @@ enum MealDBService {
         // a product can have two searches (Pasta + Rigatoni): it's unused only if both found nothing
         var answered: Set<String> = []
         var found: Set<String> = []
-        for (index, meals) in answers {
+        for (index, answer) in answers {
             let lookup = lookups[index]
-            guard let meals else { failedRequests += 1; continue }
+            guard var meals = answer else { failedRequests += 1; continue }
+            // found by title: only recipes that use the thing, not the ones that make it
+            if let term = lookup.title {
+                meals = meals.filter { !IngredientMatcher.titleMakes($0.strMeal, term: term) }
+            }
             answered.formUnion(lookup.infos.map(\.name))
             if !meals.isEmpty { found.formUnion(lookup.infos.map(\.name)) }
             for meal in meals {

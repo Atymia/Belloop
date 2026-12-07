@@ -8,6 +8,8 @@ struct ProductName {
         What the product is, in English, lowercase, generic, no brand and no quantity. \
         Name the product itself, never one of its ingredients. \
         Drinks keep the word drink or juice. \
+        If the name is only a brand and you don't know what it makes, \
+        or it makes many different things, answer unknown. \
         Examples: 'milk', 'chicken breast', 'pesto', 'passata', 'digestive biscuits', \
         'hot chocolate mix', 'chocolate corn cakes', 'protein bar', 'blood orange juice drink'
         """)
@@ -31,7 +33,9 @@ enum IngredientNormalizer {
     //     (a phone in English with "Latte" typed in Italian found nothing)
     // v9: stricter matching (cereal bars were a Mars Bar), drinks and snacks only by their
     //     category, and the model keeps drinks as drinks ("Arancia Rossa" juice drink isn't an orange)
-    static let version = 9
+    // v10: a name that's only an unknown brand is "unknown", not a guess ("Riegelein", a chocolate
+    //      Santa with nothing else in the database, became biscuits and got biscuit recipes)
+    static let version = 10
 
     struct Keyword: Sendable {
         let value: String
@@ -198,7 +202,11 @@ enum IngredientNormalizer {
             a blood orange juice drink is a drink, not an orange. \
             Prepared foods keep their own name: "Pesto alla genovese" is pesto, not basil. \
             Read the name in the language of the shop country first, because the same word \
-            can mean something else in English.
+            can mean something else in English. \
+            Some products in the database only have the brand as their name. If the brand \
+            makes one kind of product, say it: "Nutella" is a hazelnut spread. If you don't know \
+            the brand, or it makes many different things, say unknown instead of guessing: \
+            a wrong guess gives the person wrong recipes.
             """)
         // the database info helps a lot with brand names
         var prompt = "Product: \(name)"
@@ -219,6 +227,7 @@ enum IngredientNormalizer {
 
         guard let response = try? await session.respond(to: prompt, generating: ProductName.self) else { return nil }
         let value = response.content.product.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return value.isEmpty ? nil : value
+        // "unknown": the product is skipped in recipes instead of getting a made-up keyword
+        return value.isEmpty || value == "unknown" || value.hasPrefix("unknown ") ? nil : value
     }
 }

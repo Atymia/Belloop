@@ -46,7 +46,7 @@ Belloop is our answer to that. You scan what you buy, the app keeps the list for
 | Barcode and date scanning | VisionKit live scanner, date parsing in `DateParser` |
 | Product data | [Open Food Facts](https://world.openfoodfacts.org) API |
 | Recipes | [TheMealDB](https://www.themealdb.com) API |
-| Matching products to recipe ingredients | Open Food Facts categories (drinks, snacks and ready meals only count when their category is an ingredient by name), Foundation Models (on device), and TheMealDB's ingredient list. A product can match a more general ingredient (whole milk → Milk), never a more specific one. Names typed by hand are translated by Apple (Foundation Models, or the Translation framework) |
+| Matching products to recipe ingredients | Open Food Facts categories (drinks, snacks and ready meals only count when their category is an ingredient by name), Foundation Models (on device), and TheMealDB's ingredient list. A product can match a more general ingredient (whole milk → Milk), never a more specific one. A name that's only an unknown brand is skipped, not guessed. When a word is searched in recipe titles, a recipe only counts if it uses the thing (Spaghetti with pesto), not if it makes it (Anzac biscuits). Names typed by hand are translated by Apple (Foundation Models, or the Translation framework) |
 | Recipe translation | Translation framework (on device) |
 | Reminders | Local notifications (`UserNotifications`) |
 | Reading recipes out loud | `AVSpeechSynthesizer`, the iPhone's own voices |
@@ -75,7 +75,7 @@ Belloop/
 │   ├── IngredientNormalizer.swift  product name -> English recipe keyword
 │   ├── RecipeTranslator.swift      on-device translation of recipes
 │   ├── NotificationManager.swift   the 9:00 reminders, the "did you use it?" question, the badge
-│   └── DateParser.swift            turns "12/05/26", "12 MAG 2026"... into a date
+│   └── DateParser.swift            turns "12/05/26", "12 MAG 2026", "20/12"... into a date
 └── Resources/                      icon and colors, English and Italian texts, privacy manifest
 ```
 

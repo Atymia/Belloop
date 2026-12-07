@@ -11,6 +11,7 @@ import Foundation
 //   28/11/2638 12                       (time or lot printed right after the date)
 //   28/1 1/26                           (dot printing, the camera reads a gap as a space)
 //   08 2027 06:12 604108                (month and year with a space, then time and lot)
+//   20/12  20.12  20/12 01:07 5V910     (day and month, no year: yogurt and other fresh food)
 enum DateParser {
     static func parse(_ raw: String, now: Date = .now) -> Date? {
         // a time printed after the date ("06:12") would look like month/year: take it out first
@@ -21,7 +22,30 @@ enum DateParser {
         // inside a number. try again with them glued back, only next to a / . -
         let glued = glue(upper)
         if glued != upper { found += dates(in: glued) }
+        // a date without the year goes last, so a full date always wins
+        found += withoutYear(in: upper, now: now)
         return found.first { isPlausible($0, now: now) }
+    }
+
+    // day and month only ("20/12" on a yogurt). In the EU, food that keeps for less than
+    // three months can leave the year out, so the date is close: the 20/12 between a week ago
+    // and 4 months from now, and nothing else ("30/06" read in December isn't a date).
+    // Both numbers need two digits, so "1.5 L" isn't the 1st of May, and a comma doesn't count
+    // because in Italy it's a decimal ("3,5%"). The time printed next to it ("01:07") is gone already
+    private static func withoutYear(in text: String, now: Date) -> [Date] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        let year = cal.component(.year, from: today)
+        guard let earliest = cal.date(byAdding: .day, value: -7, to: today),
+              let latest = cal.date(byAdding: .month, value: 4, to: today) else { return [] }
+        var result: [Date] = []
+        for m in matches(dayMonth, in: text) {
+            guard let d = int(m[0]), let mo = int(m[1]) else { continue }
+            // last year's (read on 3 January: 30/12 is a few days ago), this year's or next year's
+            let options = [year - 1, year, year + 1].compactMap { makeDate($0, mo, d) }
+            if let date = options.first(where: { (earliest...latest).contains($0) }) { result.append(date) }
+        }
+        return result
     }
 
     private static func dates(in upper: String) -> [Date] {
@@ -105,6 +129,9 @@ enum DateParser {
     private static let mySpaced = #"(?<!\d\s)(?<![\d/])(0?[1-9]|1[0-2])\s+(20\d{2})(?![\d/])"#
     // a time like 06:12 or 14:30 (not 12:05:2026, that's a date)
     private static let time = #"(?<![\d:/.])([01]?\d|2[0-3])\s*:\s*[0-5]\d(?![\d:])"#
+    // "20/12", "20.12", "20-12": not part of a longer date ("20/12/26", "2026/12/20"),
+    // and not glued to letters ("L23.01" is a lot number)
+    private static let dayMonth = #"(?<![\p{L}\d/.,\-])(\d{2})\s*[/.\-]\s*(\d{2})(?![\p{L}\d])(?!\s*[/.,\-]\s*\d)"#
     // like dmy, but the 2-digit year is followed by more digits (see above)
     private static let stuck = #"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{2})(?=\d)"#
     private static let named = #"(?<!\d)(?:(\d{1,2})\s*/?\s*)?(JAN|GEN|FEB|MAR|APR|MAY|MAG|JUN|GIU|JUL|LUG|AUG|AGO|SEP|SET|OCT|OTT|NOV|DEC|DIC)[A-Z]*\s*/?\s*(\d{4}|\d{2})(?!\d)"#
