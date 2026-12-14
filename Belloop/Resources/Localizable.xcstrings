@@ -1205,16 +1205,6 @@
         }
       }
     },
-    "Made by High Five" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatto da High Five"
-          }
-        }
-      }
-    },
     "Matches in Open Food Facts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1604,17 +1594,6 @@
         }
       }
     },
-    "People you share with will see your name and username." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le persone con cui condividi vedranno il tuo nome e il nome utente."
-          }
-        }
-      }
-    },
     "Permanently deletes your account and your profile details. Your products stay on this iPhone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1763,6 +1742,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profilo"
+          }
+        }
+      }
+    },
+    "Rate Belloop" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valuta Belloop"
           }
         }
       }
@@ -1953,6 +1942,16 @@
         }
       }
     },
+    "Scan what you buy, and Belloop reminds you before it expires and helps you cook it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona quello che compri: Belloop ti avvisa prima che scada e ti aiuta a cucinarlo."
+          }
+        }
+      }
+    },
     "Scan barcode" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2102,13 +2101,12 @@
         }
       }
     },
-    "Sharing" : {
-      "extractionState" : "manual",
+    "Share Belloop" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condivisione"
+            "value" : "Condividi Belloop"
           }
         }
       }
@@ -2275,17 +2273,6 @@
         }
       }
     },
-    "Soon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Presto"
-          }
-        }
-      }
-    },
     "Sort" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2347,16 +2334,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interrompi lettura"
-          }
-        }
-      }
-    },
-    "Students at the Apple Developer Academy." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Studenti dell'Apple Developer Academy."
           }
         }
       }
@@ -2675,17 +2652,6 @@
         }
       }
     },
-    "Username" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nome utente"
-          }
-        }
-      }
-    },
     "Uses %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2713,16 +2679,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo prodotto non lo conosciamo ancora: scriverai il nome dopo la scansione. Ora la data di scadenza."
-          }
-        }
-      }
-    },
-    "We made Belloop because we kept finding things at the back of the cupboard a day too late. Scan what you buy, and the app reminds you before it expires and helps you cook it." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbiamo creato Belloop perché continuavamo a trovare cose in fondo alla dispensa con un giorno di ritardo. Scansiona quello che compri: l'app ti avvisa prima che scada e ti aiuta a cucinarlo."
           }
         }
       }

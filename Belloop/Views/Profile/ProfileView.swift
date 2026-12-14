@@ -69,7 +69,6 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage(AppSettings.Key.profileName) private var name = ""
-    @AppStorage(AppSettings.Key.profileUsername) private var username = ""
     @AppStorage(AppSettings.Key.country) private var country = ""
 
     private var countryCode: String { country.isEmpty ? AppSettings.defaultCountry : country }
@@ -85,7 +84,6 @@ struct ProfileView: View {
                     NavigationLink(value: ProfileRoute.editProfile) {
                         Label("Edit Profile", systemImage: "person.crop.circle")
                     }
-                    PlaceholderRow("Sharing", systemImage: "person.2")
                     NavigationLink(value: ProfileRoute.country) {
                         LabeledContent {
                             Text(verbatim: "\(Countries.flag(countryCode)) \(Countries.name(countryCode))")
@@ -129,9 +127,6 @@ struct ProfileView: View {
                 Text(name.isEmpty ? String(localized: "Your name") : name)
                     .font(.title2.bold())
                     .foregroundStyle(name.isEmpty ? .secondary : .primary)
-                if !username.isEmpty {
-                    Text(verbatim: "@\(username)").foregroundStyle(.secondary)
-                }
             }
             .frame(maxWidth: .infinity)
             .listRowBackground(Color.clear)
@@ -188,7 +183,6 @@ private struct ICloudSection: View {
 // MARK: - Edit Profile
 struct EditProfileView: View {
     @AppStorage(AppSettings.Key.profileName) private var name = ""
-    @AppStorage(AppSettings.Key.profileUsername) private var username = ""
     @AppStorage(AppSettings.Key.profileIcon) private var icon = ""
     @AppStorage(AppSettings.Key.avatarVersion) private var avatarVersion = 0
 
@@ -196,18 +190,6 @@ struct EditProfileView: View {
     @State private var showCamera = false
     @State private var showIcons = false
     @State private var hasPhoto = false
-
-    // only letters, numbers, . and _ (max 24)
-    private var usernameBinding: Binding<String> {
-        Binding(
-            get: { username },
-            set: { newValue in
-                username = String(newValue.lowercased()
-                    .filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "_") }
-                    .prefix(24))
-            }
-        )
-    }
 
     var body: some View {
         Form {
@@ -238,14 +220,8 @@ struct EditProfileView: View {
             Section {
                 TextField("Name", text: $name)
                     .textContentType(.name)
-                TextField("Username", text: usernameBinding)
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
             } header: {
                 Text("Profile")
-            } footer: {
-                Text("People you share with will see your name and username.")
             }
         }
         .navigationTitle("Edit Profile")

@@ -92,6 +92,10 @@ enum AppLinks {
     static let privacy = URL(string: "https://atymia.github.io/belloop-privacy/")!
     // no accounts and nothing to buy, so Apple's standard license is enough for now
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    // App Store ID from App Store Connect. the review link opens the "Write a Review" sheet
+    // in the App Store app directly, instead of the product page
+    static let appStore = URL(string: "https://apps.apple.com/app/id6837314366")!
+    static let review = URL(string: "https://apps.apple.com/app/id6837314366?action=write-review")!
 
     static var contact: URL { mail(subject: "Belloop") }
 
@@ -146,26 +150,6 @@ struct ExternalRow: View {
                     Image(systemName: systemImage)
                 }
             }
-        }
-    }
-}
-
-// MARK: - Not done yet
-// shows "Soon", still used for Sharing in the Profile (family sharing comes later)
-struct PlaceholderRow: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-
-    init(_ title: LocalizedStringKey, systemImage: String) {
-        self.title = title
-        self.systemImage = systemImage
-    }
-
-    var body: some View {
-        LabeledContent {
-            Text("Soon").foregroundStyle(.secondary)
-        } label: {
-            Label(title, systemImage: systemImage)
         }
     }
 }
@@ -268,8 +252,6 @@ struct HelpFAQView: View {
 
 // MARK: - About
 struct AboutView: View {
-    private let team = ["Francesco Esposito", "Shamima Islam", "Alina Siddiqui", "Smail Oujaoura", "Elbachir El alaoui"]
-
     var body: some View {
         List {
             Section {
@@ -286,17 +268,20 @@ struct AboutView: View {
             }
 
             Section {
-                Text("We made Belloop because we kept finding things at the back of the cupboard a day too late. Scan what you buy, and the app reminds you before it expires and helps you cook it.")
+                Text("Scan what you buy, and Belloop reminds you before it expires and helps you cook it.")
             }
 
             Section {
-                ForEach(team, id: \.self) { name in
-                    Text(verbatim: name)
+                ExternalRow("Rate Belloop", systemImage: "star", url: AppLinks.review)
+                ShareLink(item: AppLinks.appStore) {
+                    Label {
+                        Text("Share Belloop").foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
                 }
-            } header: {
-                Text("Made by High Five")
             } footer: {
-                Text("Students at the Apple Developer Academy.")
+                Text(verbatim: "© 2026 Francesco Esposito")
             }
         }
         .navigationTitle("About")
