@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import CoreData
 import Combine
+import StoreKit
 
 enum AppTab: Hashable { case home, pantry }
 
@@ -27,6 +28,7 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = .home
     @State private var activeSheet: ActiveSheet?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
 
     // each tab keeps its own screens: switching tabs and coming back you find
     // them where you left them (that's how tab bars work on iOS)
@@ -97,7 +99,16 @@ struct ContentView: View {
         }
         // every time the app is opened, rebuild the notifications from what's in the pantry
         .onChange(of: scenePhase, initial: true) {
-            if scenePhase == .active { NotificationManager.refresh() }
+            if scenePhase == .active {
+                NotificationManager.refresh()
+                // "Used it" on a notification counts in the background, where the
+                // rating prompt can't show: ask when the app is open again
+                askForRatingIfNeeded()
+            }
+        }
+        // the "Did you use these?" sheet closed: a natural pause after marking products as used
+        .onChange(of: reviewingExpired) { _, open in
+            if !open { askForRatingIfNeeded() }
         }
         // a change arrived from iCloud (another device added or removed something)
         .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
@@ -128,6 +139,19 @@ struct ContentView: View {
                 if sheetWasOpen { try? await Task.sleep(for: .milliseconds(500)) }
                 reviewingExpired = true
             }
+        }
+    }
+
+    // never on top of a sheet or in the middle of a scan: wait for the sheet to finish
+    // closing, then check again that nothing else opened in the meantime
+    private func askForRatingIfNeeded() {
+        guard AppSettings.shouldAskForRating else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard AppSettings.shouldAskForRating, scenePhase == .active,
+                  activeSheet == nil, !reviewingExpired else { return }
+            AppSettings.didAskForRating()
+            requestReview()
         }
     }
 

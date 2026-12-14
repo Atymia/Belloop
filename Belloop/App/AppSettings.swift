@@ -11,12 +11,12 @@ nonisolated enum AppSettings {
         static let country = "settings.country"
 
         static let profileName = "profile.name"
-        static let profileUsername = "profile.username"
         static let profileIcon = "profile.icon"
         static let avatarVersion = "profile.avatarVersion"   // changes when the photo changes so the avatar refreshes
 
-        static let usedCount = "stats.used"   // for a future stats screen
+        static let usedCount = "stats.used"   // for a future stats screen, and the rating request
         static let thrownCount = "stats.thrown"
+        static let ratingAskedVersion = "rating.askedVersion"
     }
 
     static let defaultReminderDays = 3
@@ -36,6 +36,26 @@ nonisolated enum AppSettings {
         return defaultCountry
     }
     static var defaultCountry: String { Locale.current.region?.identifier ?? "US" }
+
+    // MARK: Rating
+    // ask for a rating once someone has used up 3 products: by then they've seen the whole
+    // loop (scan, reminder, "did you use it?") and know if the app helps them.
+    // once per version, like Apple's sample code: the system still decides if the
+    // prompt really shows, and never more than 3 times a year
+    static let usedBeforeRating = 3
+
+    private static var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    static var shouldAskForRating: Bool {
+        UserDefaults.standard.integer(forKey: Key.usedCount) >= usedBeforeRating
+            && UserDefaults.standard.string(forKey: Key.ratingAskedVersion) != appVersion
+    }
+
+    static func didAskForRating() {
+        UserDefaults.standard.set(appVersion, forKey: Key.ratingAskedVersion)
+    }
 }
 
 // MARK: - Countries
