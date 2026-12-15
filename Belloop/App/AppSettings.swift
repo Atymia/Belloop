@@ -9,6 +9,7 @@ nonisolated enum AppSettings {
         static let notificationsOn = "settings.notificationsOn"
         static let askAfterExpiry = "settings.askAfterExpiry"
         static let country = "settings.country"
+        static let hasSeenOnboarding = "hasSeenOnboarding"   // the first-launch guide, shown once
 
         static let profileName = "profile.name"
         static let profileIcon = "profile.icon"

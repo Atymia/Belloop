@@ -330,6 +330,16 @@
         }
       }
     },
+    "At 9 in the morning, a few days before something expires. You choose how many." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 9 del mattino, qualche giorno prima della scadenza. Quanti giorni prima, lo scegli tu."
+          }
+        }
+      }
+    },
     "At 9:00 Belloop reminds you about what's expiring soon. The morning after a date it asks once what happened. Products you haven't answered for stay under Past their date, and the app icon shows how many." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -574,6 +584,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continua con email"
+          }
+        }
+      }
+    },
+    "Cook it before it goes off" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cucinalo prima che scada"
           }
         }
       }
@@ -992,6 +1012,26 @@
         }
       }
     },
+    "Get reminded in time" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un promemoria al momento giusto"
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizia"
+          }
+        }
+      }
+    },
     "Got the barcode. Now the expiration date, it's often on the top or on the back." : {
       "localizations" : {
         "it" : {
@@ -1300,6 +1340,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuovo prodotto"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanti"
           }
         }
       }
@@ -1616,6 +1666,16 @@
         }
       }
     },
+    "Point the camera at a package. Belloop reads the barcode and the expiry date in one go." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punta la fotocamera su una confezione. Belloop legge il codice a barre e la data di scadenza in un colpo solo."
+          }
+        }
+      }
+    },
     "Point the camera at the barcode" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1773,6 +1833,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letta dalla confezione"
+          }
+        }
+      }
+    },
+    "Real recipes that use what's about to expire, together with what else is in your pantry." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricette vere che usano quello che sta per scadere, insieme al resto della tua dispensa."
           }
         }
       }
@@ -1938,6 +2008,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scansiona un prodotto"
+          }
+        }
+      }
+    },
+    "Scan what you buy" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inquadra quello che compri"
           }
         }
       }
@@ -2236,6 +2316,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrati"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta"
           }
         }
       }
