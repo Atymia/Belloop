@@ -38,11 +38,8 @@ xcodebuild -project Belloop.xcodeproj -scheme Belloop -destination 'generic/plat
 
 ## Plan (December 2026)
 
-1. Build 14 is version 1.0 for App Review. Free, nothing to buy.
-   - About screen: remove the team list and the Academy line. Keep the name, the version and one sentence about the app. Add "Rate Belloop" and "Share Belloop" rows (App Store ID 6837314366) and "© 2026 Francesco Esposito".
-   - Account: remove the "Sharing — Soon" placeholder row (placeholders get apps rejected under App Review guideline 2.1).
-   - Edit Profile: remove the Username field and the footer about sharing. Keep the name and the photo.
-   - Ask for a rating with Apple's review request after the third product marked as used (the counter is `stats.used`).
-   - README: the iOS badge says 27+, the minimum is 26.
-   - Build number 14. Francesco adds the TheMealDB key to `Secrets.plist` himself.
-2. Version 1.1: a one-time "Belloop Plus" purchase (StoreKit) that unlocks sharing the pantry with family, plus a Home Screen widget, "food you saved" stats and fridge/freezer places. Scanning, reminders and recipes stay free. Sharing needs its own Core Data or CloudKit layer, because SwiftData can't share.
+1. Done: version 1.0 (build 14) was submitted to App Review on 15 December 2026. Free, nothing to buy. Git tag `v1.0-build14`.
+2. Next, version 1.0.1:
+   - Two or three TipKit tips: the scanner reads the barcode and the date in the same scan, and where to find recipes for what's expiring.
+   - Fix sweet recipes showing under Savory (seen with breakfast pastries, blini and poffertjes). Fix the rule that sorts recipes, not these three by name.
+3. Version 1.1: a one-time "Belloop Plus" purchase (StoreKit) that unlocks sharing the pantry with family, plus a Home Screen widget, "food you saved" stats and fridge/freezer places. Scanning, reminders and recipes stay free. Sharing needs its own Core Data or CloudKit layer, because SwiftData can't share.
