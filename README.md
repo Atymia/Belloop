@@ -14,14 +14,6 @@
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Italiano-lightgrey" alt="English and Italian">
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/01_home.png" width="19%" alt="Home: scan a product, recipe ideas and what's expiring soon">
-  <img src="docs/screenshots/02_scan.png" width="19%" alt="New product: barcode and expiry date read in one scan">
-  <img src="docs/screenshots/03_recipes.png" width="19%" alt="Recipes that use the products about to expire">
-  <img src="docs/screenshots/04_reminders.png" width="19%" alt="Settings: a reminder at 9:00, from 1 to 7 days before">
-  <img src="docs/screenshots/05_pantry.png" width="19%" alt="Pantry: every product, sorted by expiry date">
-</p>
-
 ---
 
 ## Why we made it
@@ -32,6 +24,8 @@ Belloop is our answer to that. You scan what you buy, the app keeps the list for
 
 ## What it does
 
+<img src="docs/home.png" width="280" align="right" alt="Belloop Home screen">
+
 - **One scan for everything.** Tap Scan a product and the camera opens. Point it at the barcode, turn the pack, and the expiry date is read in the same scan, even when it's printed right next to the barcode. Name, brand and photo come from Open Food Facts, and you can still change them before saving. No barcode? Tap Enter manually.
 - **Pantry** with everything you have, sorted by date, with search.
 - **Reminders at 9:00**: one for what's expiring soon, every morning from 3 days before the date (you can choose from 1 to 7) to the day itself, and one the morning after a date to ask, once, if you used the product. With one product you can answer right on the notification. Products you haven't answered for stay under Past their date on Home, with a badge on the app icon, and "Still have it" brings them back the next day. Add something that's already expired and Belloop asks first.
@@ -40,6 +34,8 @@ Belloop is our answer to that. You scan what you buy, the app keeps the list for
 - **iCloud sync**: your pantry is saved in your own private iCloud and stays the same on all your devices.
 - **English and Italian**, recipes included (they're translated on the device).
 - **Help inside the app**: a three-page guide the first time you open it, then a short How to Use guide and answers to the usual questions, in Settings.
+
+<br clear="right">
 
 ## How it works
 
