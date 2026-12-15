@@ -38,6 +38,9 @@ struct ContentView: View {
     @State private var reviewingExpired = false
     @State private var reviewStart: UUID?
     private let router = NotificationRouter.shared
+    // the first-launch guide, over everything until Skip or Get started
+    @AppStorage(AppSettings.Key.hasSeenOnboarding) private var hasSeenOnboarding = false
+    @State private var showsOnboarding = false
 
     // only to notice when a product is deleted (Pantry, iCloud, the review sheet)
     @Query private var items: [FoodItem]
@@ -84,6 +87,24 @@ struct ContentView: View {
                 ProfileView()
             }
         }
+        .fullScreenCover(isPresented: $showsOnboarding, onDismiss: {
+            // what had to wait for the guide to close
+            refreshNotifications()
+            openTappedNotification()
+        }) {
+            OnboardingView {
+                hasSeenOnboarding = true
+                showsOnboarding = false
+            }
+        }
+        .onAppear {
+            guard !hasSeenOnboarding else { return }
+            // no slide up: it showed Home for a moment first, and the guide should be
+            // the first thing people see
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { showsOnboarding = true }
+        }
         // a product that was open in a tab got deleted somewhere else:
         // close its screen quietly, otherwise you'd come back to a product that doesn't exist
         .onChange(of: items.count) {
@@ -92,15 +113,11 @@ struct ContentView: View {
             pantryPath.removeAll { !$0.isAlive(in: alive) }
         }
         // a notification was tapped: go to what it's about
-        .onChange(of: router.destination, initial: true) { _, destination in
-            guard let destination else { return }
-            router.destination = nil
-            open(destination)
-        }
+        .onChange(of: router.destination, initial: true) { openTappedNotification() }
         // every time the app is opened, rebuild the notifications from what's in the pantry
         .onChange(of: scenePhase, initial: true) {
             if scenePhase == .active {
-                NotificationManager.refresh()
+                refreshNotifications()
                 // "Used it" on a notification counts in the background, where the
                 // rating prompt can't show: ask when the app is open again
                 askForRatingIfNeeded()
@@ -113,8 +130,23 @@ struct ContentView: View {
         // a change arrived from iCloud (another device added or removed something)
         .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
                     .receive(on: DispatchQueue.main)) { _ in
-            NotificationManager.refresh()
+            refreshNotifications()
         }
+    }
+
+    // not while the first-launch guide is open: on a new iPhone the pantry can arrive from iCloud
+    // right away, and the notification permission would pop up on top of the guide
+    private func refreshNotifications() {
+        guard hasSeenOnboarding else { return }
+        NotificationManager.refresh()
+    }
+
+    // someone updating from an older build can tap a notification and get the guide first:
+    // a sheet can't open under it, so the destination waits until the guide has closed
+    private func openTappedNotification() {
+        guard hasSeenOnboarding, !showsOnboarding, let destination = router.destination else { return }
+        router.destination = nil
+        open(destination)
     }
 
     private func open(_ destination: NotificationRouter.Destination) {
@@ -149,7 +181,7 @@ struct ContentView: View {
         Task {
             try? await Task.sleep(for: .seconds(1))
             guard AppSettings.shouldAskForRating, scenePhase == .active,
-                  activeSheet == nil, !reviewingExpired else { return }
+                  hasSeenOnboarding, activeSheet == nil, !reviewingExpired else { return }
             AppSettings.didAskForRating()
             requestReview()
         }
