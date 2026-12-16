@@ -38,8 +38,7 @@ xcodebuild -project Belloop.xcodeproj -scheme Belloop -destination 'generic/plat
 
 ## Plan (December 2026)
 
-1. Done: version 1.0 (build 14) was submitted to App Review on 15 December 2026. Free, nothing to buy. Git tag `v1.0-build14`.
+1. Done: version 1.0 (build 15, with the three-page first-launch guide) is live on the App Store since 16 December 2026, tag `v1.0`. Free, nothing to buy. Build 14 was the first submission, tag `v1.0-build14`.
 2. Next, version 1.0.1:
-   - Two or three TipKit tips: the scanner reads the barcode and the date in the same scan, and where to find recipes for what's expiring.
    - Fix sweet recipes showing under Savory (seen with breakfast pastries, blini and poffertjes). Fix the rule that sorts recipes, not these three by name.
 3. Version 1.1: a one-time "Belloop Plus" purchase (StoreKit) that unlocks sharing the pantry with family, plus a Home Screen widget, "food you saved" stats and fridge/freezer places. Scanning, reminders and recipes stay free. Sharing needs its own Core Data or CloudKit layer, because SwiftData can't share.

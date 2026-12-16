@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/id6837314366">Download on the App Store</a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/iOS-26%2B-blue" alt="iOS 26+">
   <img src="https://img.shields.io/badge/SwiftUI-SwiftData-orange" alt="SwiftUI and SwiftData">
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Italiano-lightgrey" alt="English and Italian">
