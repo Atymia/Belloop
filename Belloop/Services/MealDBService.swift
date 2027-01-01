@@ -76,8 +76,11 @@ enum SweetRule {
         Set(list.flatMap { IngredientMatcher.orderedTokens($0) })
     }
 
+    // "cardomom" isn't a typo of ours: TheMealDB writes it both ways, and hveder (Danish
+    // cardamom buns) has this one
     private static let sweet = words([
         "vanilla", "chocolate", "cocoa", "cacao", "icing", "condensed", "jam", "marmalade", "caramel", "cinnamon",
+        "cardamom", "cardomom",
         "raisin", "sultana", "apricot", "date", "cherry", "strawberry", "raspberry", "blackberry", "blueberry"
     ])
     private static let sugars = words(["sugar", "honey", "syrup", "molasses", "treacle", "jaggery"])
