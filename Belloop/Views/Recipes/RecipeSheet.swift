@@ -41,6 +41,8 @@ struct RecipeSheet: View {
     // after that only the switch at the top changes it
     @State private var recipeType: RecipeType = .savory
     @State private var startTypeChecked = false
+    // the same for both lists, so a recipe can't be in Savory and in Sweet
+    @State private var sweetSplit = SweetSplit()
 
     // while pulling to refresh the old list stays on screen, the spinner is only for the first load
     private var state: LoadState { results[recipeType]?.state ?? .loading }
@@ -165,6 +167,7 @@ struct RecipeSheet: View {
         loading.insert(type)
         defer { loading.remove(type) }
         translationFailed = false
+        sweetSplit.start()
 
         var shown = results[type]?.shownIDs ?? []
         let chosen = await IngredientNormalizer.resolve(items)
@@ -185,11 +188,11 @@ struct RecipeSheet: View {
             return   // the spinner stays, .translationTask above searches again
         }
 
-        var result = await MealDBService.recipes(for: chosen, pantry: others, type: type, excluding: shown)
+        var result = await MealDBService.recipes(for: chosen, pantry: others, type: type, split: sweetSplit, excluding: shown)
         if result.recipes.isEmpty && !shown.isEmpty {
             // we've shown everything, start again
             shown.removeAll()
-            result = await MealDBService.recipes(for: chosen, pantry: others, type: type, excluding: [])
+            result = await MealDBService.recipes(for: chosen, pantry: others, type: type, split: sweetSplit, excluding: [])
         }
         guard !Task.isCancelled else { return }   // the sheet was closed, ignore
 

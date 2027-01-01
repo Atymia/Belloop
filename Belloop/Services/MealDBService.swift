@@ -31,21 +31,135 @@ struct Recipe: Identifiable, Hashable, Sendable {
     let complexity: Complexity   // calculated on the english text
     let area: String?   // cuisine, to mix the results
     let category: String?   // category, used for sweet/savory
+    var hasSweetIngredients = false   // SweetRule, calculated on the english text
 }
 
-// sweet = TheMealDB category "Dessert". I don't use the ingredients
-// because desserts have salt and savory dishes can have sugar
+// sweet = TheMealDB category "Dessert", or a recipe from a few other categories whose
+// ingredients say it's sweet (SweetRule). the category alone wasn't enough: poffertjes and the
+// fruit and cream cheese pastries are filed under "Breakfast", so they showed up under Savory.
+// SweetSplit decides which recipes the ingredients can move
 enum RecipeType: String, CaseIterable, Identifiable, Sendable {
     case all, savory, sweet
     var id: Self { self }
 
-    func matches(category: String?) -> Bool {
-        let isDessert = category?.caseInsensitiveCompare("Dessert") == .orderedSame
+    // mayBeSweet: from SweetSplit. without it only desserts are sweet
+    func matches(_ recipe: Recipe, mayBeSweet: Set<String>) -> Bool {
+        let isDessert = recipe.category?.caseInsensitiveCompare("Dessert") == .orderedSame
+        let isSweet = isDessert || (recipe.hasSweetIngredients && mayBeSweet.contains(recipe.id))
         switch self {
         case .all: return true
-        case .sweet: return isDessert
-        case .savory: return !isDessert
+        case .sweet: return isSweet
+        case .savory: return !isSweet
         }
+    }
+}
+
+// MARK: - Sweet or savory, from the ingredients
+// sweet = nothing savory in it, and something clearly sweet or a real amount of sugar.
+// "has sugar" isn't enough: teriyaki, caramel pork and pad thai have it too, and bread has a
+// spoon of it for the yeast. "has cinnamon" isn't either: lamb tagine
+enum SweetRule {
+    // the only categories it's used for. meat and fish are never sweet, and none of the
+    // 100 "Vegetarian" recipes was (checked on all of TheMealDB, January 2027)
+    static let categories = ["Breakfast", "Side", "Miscellaneous", "Pasta", "Starter", "Vegan"]
+
+    // the ingredients a sweet recipe almost always has one of: TheMealDB gives the recipes of
+    // each one without downloading them. it has 72 names like these ("Golden Caster Sugar",
+    // "Medjool Dates"...), one request each: these 8 find all the sweet recipes of the categories
+    // above. a new one they don't find stays under Savory
+    static let commonIngredients = ["Sugar", "Caster Sugar", "Brown Sugar", "Icing Sugar",
+                                    "Vanilla", "Vanilla Extract", "Cinnamon", "Raisins"]
+
+    private static let sweet: Set<String> = [
+        "vanilla", "chocolate", "cocoa", "cacao", "icing", "condensed", "jam", "marmalade", "caramel", "cinnamon",
+        "raisin", "sultana", "apricot", "date", "cherry", "strawberry", "raspberry", "blackberry", "blueberry"
+    ]
+    private static let sugars: Set<String> = ["sugar", "honey", "syrup", "molasses", "treacle", "jaggery"]
+    private static let savory: Set<String> = [
+        "onion", "shallot", "scallion", "garlic", "leek", "chive", "tomato", "passata",
+        "pepper", "peppercorn", "chilli", "chili", "chilly", "jalapeno", "scotch", "paprika", "cumin", "turmeric", "curry", "masala",
+        "mustard", "stock", "bouillon", "broth", "vinegar", "soy", "worcestershire", "mayonnaise", "miso", "tahini", "hummus",
+        "beef", "pork", "chicken", "lamb", "turkey", "duck", "veal", "goat", "mincemeat", "bacon", "ham", "sausage",
+        "chorizo", "prosciutto", "salami",
+        "fish", "salmon", "haddock", "cod", "codfish", "tuna", "prawn", "shrimp", "squid", "crab", "anchovy",
+        "parsley", "coriander", "cilantro", "basil", "thyme", "rosemary", "oregano", "dill", "sage", "tarragon",
+        "cheese", "cheddar", "mozzarella", "parmesan", "feta", "gruyère", "brie",
+        "cabbage", "sauerkraut", "celery", "cucumber", "lettuce", "aubergine", "eggplant", "courgette", "broccoli",
+        "spinach", "mushroom", "asparagus", "olive", "caper", "bean", "lentil", "chickpea", "pea"
+    ]
+
+    static func isSweet(_ ingredients: [(name: String, measure: String)]) -> Bool {
+        var hasSweet = false
+        var hasYeast = false
+        var sugar = 0.0
+        for (name, measure) in ingredients {
+            let words = Set(IngredientMatcher.orderedTokens(name))
+            if isSavory(words) { return false }
+            if !words.isDisjoint(with: sweet) { hasSweet = true }
+            if words.contains("yeast") { hasYeast = true }
+            // not sugar snap peas
+            if !words.isDisjoint(with: sugars), !words.contains("snap") { sugar += grams(measure) }
+        }
+        // 50 g: a spoon or two is seasoning. with yeast it's bread dough (challah has 70 g)
+        return hasSweet || (sugar >= 50 && !hasYeast)
+    }
+
+    // a few names have a savory word but aren't: cream cheese is in the pastries, torrijas are
+    // fried in olive oil, sticky rice cake has mung bean paste, and there's "vanilla bean paste"
+    private static func isSavory(_ words: Set<String>) -> Bool {
+        if words.contains("oil") || words.contains("vanilla") { return false }
+        if words.isSuperset(of: ["cream", "cheese"]) || words.isSuperset(of: ["bean", "paste"]) { return false }
+        return !words.isDisjoint(with: savory)
+    }
+
+    // "6 tablespoons", "1 1/2 cups", "¾ cup", "750g" -> grams of sugar, more or less.
+    // no number or a unit it doesn't know ("To serve", "Pinch") = 0
+    static func grams(_ measure: String) -> Double {
+        var text = measure.lowercased()
+        for (symbol, fraction) in [("½", " 1/2"), ("¼", " 1/4"), ("¾", " 3/4")] {
+            text = text.replacingOccurrences(of: symbol, with: fraction)
+        }
+        guard let match = text.trimmingCharacters(in: .whitespaces)
+            .firstMatch(of: /^(?:(\d+)\s+)?(?:(\d+)\/(\d+)|(\d+(?:\.\d+)?))[^a-z]*([a-z]*)/) else { return 0 }
+        var amount = match.1.flatMap { Double($0) } ?? 0
+        if let top = match.2.flatMap({ Double($0) }), let bottom = match.3.flatMap({ Double($0) }), bottom > 0 {
+            amount += top / bottom
+        } else if let number = match.4.flatMap({ Double($0) }) {
+            amount += number
+        }
+        let unit = match.5
+        if unit.hasPrefix("cup") { return amount * 200 }
+        if unit.hasPrefix("tb") || unit.hasPrefix("tablesp") { return amount * 12.5 }
+        if unit.hasPrefix("ts") || unit.hasPrefix("teasp") { return amount * 4 }
+        if unit.hasPrefix("kg") { return amount * 1000 }
+        if unit.hasPrefix("oz") || unit.hasPrefix("ounce") { return amount * 28 }
+        if unit.hasPrefix("lb") || unit.hasPrefix("pound") { return amount * 454 }
+        return ["g", "gr", "gram", "grams", "ml"].contains(String(unit)) ? amount : 0
+    }
+}
+
+// which recipes the ingredients can move to Sweet. one for each recipe sheet, decided once:
+// Savory and Sweet always use the same answer, so a recipe is in one list and never in both or none.
+// empty (a list failed, or wasn't here in time for Savory) = only desserts are sweet, like in 1.0
+actor SweetSplit {
+    private var decided: Set<String>?
+
+    // called as soon as the sheet opens, so the lists load next to the other requests
+    nonisolated func start() {
+        Task { _ = try? await MealDBCatalog.shared.mayBeSweet() }
+    }
+
+    // Savory never waits for the lists: it takes them only if they're already here
+    func recipeIDs(waiting: Bool) async -> Set<String> {
+        if let decided { return decided }
+        let loaded = waiting ? try? await MealDBCatalog.shared.mayBeSweet()
+                             : await MealDBCatalog.shared.loadedMayBeSweet
+        if let decided { return decided }   // the other list decided in the meantime
+        // the person switched tabs while Savory was loading: that search is thrown away, so it can't decide
+        if !waiting && Task.isCancelled { return [] }
+        let ids = loaded ?? []
+        decided = ids
+        return ids
     }
 }
 
@@ -86,6 +200,29 @@ actor MealDBCatalog {
 
     func recipes(with ingredient: String) -> [MealDBService.MealSummary]? { byIngredient[ingredient] }
     func store(_ meals: [MealDBService.MealSummary], for ingredient: String) { byIngredient[ingredient] = meals }
+
+    // recipes already downloaded, so Refresh and Sweet/Savory don't download them again
+    private var details: [String: [String: String?]] = [:]
+
+    func detail(_ id: String) -> [String: String?]? { details[id] }
+    func store(_ meal: [String: String?], id: String) { details[id] = meal }
+
+    // recipes that aren't desserts but may be sweet: in one of SweetRule's categories AND with one
+    // of its common ingredients (46 recipes instead of 171). their ingredients are checked later,
+    // when they're downloaded. 14 small lists, once. if one fails they all count as failed,
+    // and the next recipe sheet tries again
+    private(set) var loadedMayBeSweet: Set<String>?
+    private var loadingMayBeSweet: Task<Set<String>, Error>?
+
+    func mayBeSweet() async throws -> Set<String> {
+        if let loadedMayBeSweet { return loadedMayBeSweet }
+        let task = loadingMayBeSweet ?? Task { try await MealDBService.mayBeSweet() }
+        loadingMayBeSweet = task
+        defer { loadingMayBeSweet = nil }
+        let ids = try await task.value
+        loadedMayBeSweet = ids
+        return ids
+    }
 
     // ids of all desserts, also downloaded once
     func dessertIDs() async throws -> Set<String> {
@@ -236,7 +373,7 @@ enum IngredientMatcher {
         return parts.contains { orderedTokens(mainPart(of: String($0))).last == key }
     }
 
-    private static func orderedTokens(_ text: String) -> [String] {
+    static func orderedTokens(_ text: String) -> [String] {
         text.lowercased()
             .split(whereSeparator: { !$0.isLetter })
             .map(String.init)
@@ -280,7 +417,7 @@ enum MealDBService {
     // and loses points for every ingredient the user would have to buy.
     // Recipes already shown are skipped so Refresh gives new ones.
     static func recipes(for ingredients: [IngredientInfo], pantry: [IngredientInfo] = [],
-                        type: RecipeType = .all,
+                        type: RecipeType = .all, split: SweetSplit = SweetSplit(),
                         excluding shown: Set<String> = [], limit: Int = 8) async -> RecipeSearchResult {
         guard let catalog = try? await MealDBCatalog.shared.ingredientNames(), !catalog.isEmpty else {
             return RecipeSearchResult(emptyReason: .network)
@@ -389,9 +526,13 @@ enum MealDBService {
         }
 
         // sweet/savory filter before downloading details, with the dessert ids.
-        // if that list fails we filter later by category
+        // if that list fails we filter later by category.
+        // Sweet also takes the recipes that may be sweet: they're picked and downloaded together
+        // with the desserts (24 in all), and the ones that aren't sweet are dropped in step 5
+        let maybe = type == .sweet ? await split.recipeIDs(waiting: true) : []
         if type != .all, let desserts = try? await MealDBCatalog.shared.dessertIDs() {
-            all = all.filter { desserts.contains($0.id) == (type == .sweet) }
+            all = all.filter { type == .sweet ? desserts.contains($0.id) || maybe.contains($0.id)
+                                              : !desserts.contains($0.id) }
         }
         guard !all.isEmpty else {
             return RecipeSearchResult(unusedProducts: unused, emptyReason: .noneOfType)
@@ -430,7 +571,8 @@ enum MealDBService {
         }
 
         // 5. mix and sort
-        let matching = details.filter { type.matches(category: $0.category) }
+        let mayBeSweet = type == .all ? [] : await split.recipeIDs(waiting: false)
+        let matching = details.filter { type.matches($0, mayBeSweet: mayBeSweet) }
         let exactIDs = Set(finalScores.filter { $0.value.exact }.keys)
         let recipes = mix(matching, scores: finalScores.mapValues(\.score), exact: exactIDs, limit: limit)
         guard !recipes.isEmpty else {
@@ -594,6 +736,32 @@ enum MealDBService {
         return meals
     }
 
+    // see MealDBCatalog.mayBeSweet. every one of these lists has recipes, so an empty one is an error too
+    static func mayBeSweet() async throws -> Set<String> {
+        try await withThrowingTaskGroup(of: (isCategory: Bool, ids: [String]).self) { group in
+            for category in SweetRule.categories {
+                group.addTask { (true, try await search(category: category).map(\.idMeal)) }
+            }
+            for ingredient in SweetRule.commonIngredients {
+                group.addTask { (false, try await search(ingredient: ingredient).map(\.idMeal)) }
+            }
+            // Sweet waits for these: with a bad connection, better the desserts alone than a long spinner
+            group.addTask {
+                try await Task.sleep(for: .seconds(10))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+
+            var inCategories: Set<String> = []
+            var withIngredients: Set<String> = []
+            for _ in 0..<(SweetRule.categories.count + SweetRule.commonIngredients.count) {
+                guard let list = try await group.next(), !list.ids.isEmpty else { throw URLError(.badServerResponse) }
+                if list.isCategory { inCategories.formUnion(list.ids) } else { withIngredients.formUnion(list.ids) }
+            }
+            return inCategories.intersection(withIngredients)
+        }
+    }
+
     // recipes with the word in the title
     static func search(title: String) async throws -> [MealSummary] {
         guard var comps = URLComponents(string: "\(base)/search.php") else { return [] }
@@ -604,9 +772,16 @@ enum MealDBService {
     }
 
     static func detail(id: String, used: [String], pantry: [String] = [], haveCount: Int = 0) async throws -> Recipe? {
-        guard let url = URL(string: "\(base)/lookup.php?i=\(id)") else { return nil }
-        let data = try await fetch(url)
-        guard let meal = try JSONDecoder().decode(LookupResponse.self, from: data).meals?.first else { return nil }
+        let meal: [String: String?]
+        if let saved = await MealDBCatalog.shared.detail(id) {
+            meal = saved
+        } else {
+            guard let url = URL(string: "\(base)/lookup.php?i=\(id)") else { return nil }
+            let data = try await fetch(url)
+            guard let found = try JSONDecoder().decode(LookupResponse.self, from: data).meals?.first else { return nil }
+            await MealDBCatalog.shared.store(found, id: id)
+            meal = found
+        }
 
         func value(_ key: String) -> String? {
             guard let raw = meal[key] ?? nil else { return nil }
@@ -615,9 +790,11 @@ enum MealDBService {
         }
 
         var ingredients: [String] = []
+        var parts: [(name: String, measure: String)] = []
         for i in 1...20 {
             guard let ingredient = value("strIngredient\(i)") else { continue }
             let measure = value("strMeasure\(i)") ?? ""
+            parts.append((ingredient, measure))
             ingredients.append("\(measure) \(ingredient)".trimmingCharacters(in: .whitespaces))
         }
 
@@ -635,7 +812,8 @@ enum MealDBService {
             missingCount: max(0, ingredients.count - max(haveCount, used.count)),
             complexity: .rate(ingredients: ingredients.count, characters: stepList.joined().count),
             area: value("strArea").flatMap { $0.caseInsensitiveCompare("Unknown") == .orderedSame ? nil : $0 },
-            category: value("strCategory")
+            category: value("strCategory"),
+            hasSweetIngredients: SweetRule.isSweet(parts)
         )
     }
 
