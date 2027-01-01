@@ -27,6 +27,7 @@ enum ActiveSheet: Identifiable {
 struct ContentView: View {
     @State private var selectedTab: AppTab = .home
     @State private var activeSheet: ActiveSheet?
+    @State private var justAdded = false   // the add sheet is closing because a product was saved
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.requestReview) private var requestReview
 
@@ -75,10 +76,16 @@ struct ContentView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $activeSheet) { sheet in
+        .sheet(item: $activeSheet, onDismiss: {
+            // a product was just added: a good moment for the rating.
+            // closing the sheet without saving isn't
+            guard justAdded else { return }
+            justAdded = false
+            askForRatingIfNeeded()
+        }) { sheet in
             switch sheet {
             case .add(let scanning):
-                AddItemView(startScanning: scanning)
+                AddItemView(startScanning: scanning) { justAdded = true }
             case .picker:
                 IngredientPickerSheet { chosen in activeSheet = .recipes(chosen) }
             case .recipes(let items):
@@ -117,15 +124,17 @@ struct ContentView: View {
         // every time the app is opened, rebuild the notifications from what's in the pantry
         .onChange(of: scenePhase, initial: true) {
             if scenePhase == .active {
+                AppSettings.appOpened(pantryCount: items.count)
                 refreshNotifications()
                 // "Used it" on a notification counts in the background, where the
-                // rating prompt can't show: ask when the app is open again
-                askForRatingIfNeeded()
+                // rating prompt can't show: ask when the app is open again.
+                // just opening the app is never a reason to ask
+                askForRatingIfUsed()
             }
         }
         // the "Did you use these?" sheet closed: a natural pause after marking products as used
         .onChange(of: reviewingExpired) { _, open in
-            if !open { askForRatingIfNeeded() }
+            if !open { askForRatingIfUsed() }
         }
         // a change arrived from iCloud (another device added or removed something)
         .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
@@ -174,13 +183,21 @@ struct ContentView: View {
         }
     }
 
+    // only if there was a "Used it" since the last check. with a sheet open the answer
+    // waits for the next check instead of being lost
+    private func askForRatingIfUsed() {
+        guard hasSeenOnboarding, activeSheet == nil, !reviewingExpired,
+              AppSettings.takeUsedSinceRatingCheck() else { return }
+        askForRatingIfNeeded()
+    }
+
     // never on top of a sheet or in the middle of a scan: wait for the sheet to finish
     // closing, then check again that nothing else opened in the meantime
     private func askForRatingIfNeeded() {
-        guard AppSettings.shouldAskForRating else { return }
+        guard AppSettings.shouldAskForRating(pantryCount: items.count) else { return }
         Task {
             try? await Task.sleep(for: .seconds(1))
-            guard AppSettings.shouldAskForRating, scenePhase == .active,
+            guard AppSettings.shouldAskForRating(pantryCount: items.count), scenePhase == .active,
                   hasSeenOnboarding, activeSheet == nil, !reviewingExpired else { return }
             AppSettings.didAskForRating()
             requestReview()

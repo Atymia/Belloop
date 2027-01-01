@@ -11,9 +11,11 @@ struct AddItemView: View {
 
     // opened from Home's "Scan a product": the camera is the first thing you see,
     // the form comes after the scan (or with "Enter manually")
-    init(startScanning: Bool = false) {
+    init(startScanning: Bool = false, onSaved: @escaping () -> Void = {}) {
         _cameraFirst = State(initialValue: startScanning)
+        self.onSaved = onSaved
     }
+    private let onSaved: () -> Void   // not called when the sheet is closed without saving
     @State private var cameraFirst: Bool
 
     @State private var name = ""
@@ -439,6 +441,7 @@ struct AddItemView: View {
         }
         let item = FoodItem(name: finalName, expirationDate: expiration, barcode: barcode, imageData: imageData)
         context.insert(item)
+        AppSettings.productAdded()
         NotificationManager.schedule(for: item)
 
         // if the user changed the name after, the hints are not valid anymore
@@ -454,6 +457,7 @@ struct AddItemView: View {
             // not checked (no connection): the recipe screen works it out again
             item.recipeKeywordVersion = keyword.checked ? IngredientNormalizer.version : 0
         }
+        onSaved()
         dismiss()
     }
 }

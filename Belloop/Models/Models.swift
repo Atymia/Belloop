@@ -155,6 +155,7 @@ enum ExpiryReview {
         switch outcome {
         case .used:
             increment(AppSettings.Key.usedCount)
+            AppSettings.productUsed()
             context.remove(item)
         case .thrownAway:
             increment(AppSettings.Key.thrownCount)
