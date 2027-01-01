@@ -17,6 +17,9 @@ nonisolated enum AppSettings {
 
         static let usedCount = "stats.used"   // for a future stats screen, and the rating request
         static let thrownCount = "stats.thrown"
+        static let addedCount = "stats.added"   // for the rating request
+        static let firstOpenedDay = "rating.firstOpenedDay"   // "2027-01-31"
+        static let usedSinceRatingCheck = "rating.usedSinceCheck"
         static let ratingAskedVersion = "rating.askedVersion"
     }
 
@@ -39,19 +42,61 @@ nonisolated enum AppSettings {
     static var defaultCountry: String { Locale.current.region?.identifier ?? "US" }
 
     // MARK: Rating
-    // ask for a rating once someone has used up 3 products: by then they've seen the whole
-    // loop (scan, reminder, "did you use it?") and know if the app helps them.
+    // ask for a rating after 5 products added, or 1 "Used it". it was 3 "Used it" in 1.0, but
+    // that question only comes after the expiry date: people who finish their food in time
+    // and delete it never saw it, so they were never asked.
+    // not on the first day: someone who fills the pantry right after installing has added
+    // 5 products but hasn't got a reminder yet, so they can't know if the app helps them.
+    // ContentView picks the moment: right after adding a product or answering "Used it".
     // once per version, like Apple's sample code: the system still decides if the
     // prompt really shows, and never more than 3 times a year
-    static let usedBeforeRating = 3
+    static let addedBeforeRating = 5
+    static let usedBeforeRating = 1
 
     private static var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }
 
-    static var shouldAskForRating: Bool {
-        UserDefaults.standard.integer(forKey: Key.usedCount) >= usedBeforeRating
-            && UserDefaults.standard.string(forKey: Key.ratingAskedVersion) != appVersion
+    // the day on this phone's clock, as text: easy to fake in Xcode with the launch argument
+    // -rating.firstOpenedDay 2026-12-01 (launch arguments win over what's saved)
+    private static var today: String {
+        Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+    }
+
+    // every time the app is opened, but only the first one counts. someone updating from 1.0
+    // has nothing saved here: today is their first day, and what's in the pantry counts as added
+    static func appOpened(pantryCount: Int) {
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: Key.firstOpenedDay) == nil { defaults.set(today, forKey: Key.firstOpenedDay) }
+        if defaults.object(forKey: Key.addedCount) == nil { defaults.set(pantryCount, forKey: Key.addedCount) }
+    }
+
+    static func productAdded() {
+        let defaults = UserDefaults.standard
+        defaults.set(defaults.integer(forKey: Key.addedCount) + 1, forKey: Key.addedCount)
+    }
+
+    // pantryCount too: on a new iPhone the pantry arrives from iCloud after the first opening,
+    // so those products aren't in addedCount
+    static func shouldAskForRating(pantryCount: Int) -> Bool {
+        let defaults = UserDefaults.standard
+        let added = max(defaults.integer(forKey: Key.addedCount), pantryCount)
+        let used = defaults.integer(forKey: Key.usedCount)
+        guard added >= addedBeforeRating || used >= usedBeforeRating,
+              let firstDay = defaults.string(forKey: Key.firstOpenedDay), firstDay != today else { return false }
+        return defaults.string(forKey: Key.ratingAskedVersion) != appVersion
+    }
+
+    // "Used it" on a notification counts while the app is closed, so it's saved until the app
+    // is open again. reading it clears it: one answer is one chance to ask, and the next
+    // openings don't ask again because of it
+    static func productUsed() {
+        UserDefaults.standard.set(true, forKey: Key.usedSinceRatingCheck)
+    }
+
+    static func takeUsedSinceRatingCheck() -> Bool {
+        defer { UserDefaults.standard.removeObject(forKey: Key.usedSinceRatingCheck) }
+        return UserDefaults.standard.bool(forKey: Key.usedSinceRatingCheck)
     }
 
     static func didAskForRating() {
