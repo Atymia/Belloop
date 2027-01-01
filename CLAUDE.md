@@ -39,7 +39,8 @@ xcodebuild -project Belloop.xcodeproj -scheme Belloop -destination 'generic/plat
 ## Plan (December 2026)
 
 1. Done: version 1.0 (build 15, with the three-page first-launch guide) is live on the App Store since 16 December 2026, tag `v1.0`. Free, nothing to buy. Build 14 was the first submission, tag `v1.0-build14`.
-2. Next, version 1.0.1:
-   - Fix sweet recipes showing under Savory (seen with breakfast pastries, blini and poffertjes). Fix the rule that sorts recipes, not these three by name.
-   - New rating rule: ask after 5 products added or 1 "Used it", never on the first day, once per version, and only right after adding a product or answering "Used it". Never on opening the app, after a delete or after a cancelled add.
+2. Next, version 1.0.1 (build 16). Done and on `main`, not on the App Store yet:
+   - Done: sweet recipes that aren't in TheMealDB's "Dessert" category (breakfast pastries, poffertjes) now show under Sweet. `SweetRule` decides from the ingredients. Blini stays under Savory: nothing in it is sweet.
+   - Done: switching between Savory and Sweet while recipes load can't leave the spinner there forever.
+   - Done: new rating rule. Ask after 5 products added or 1 "Used it", never on the first day, once per version, and only right after adding a product or answering "Used it". Never on opening the app, after a delete or after a cancelled add.
 3. Version 1.1: a one-time "Belloop Plus" purchase (StoreKit) that unlocks sharing the pantry with family, plus a Home Screen widget, "food you saved" stats, a weekly recap of food saved and food thrown away, a "Used it" button in the Pantry next to Delete, and fridge/freezer places. Scanning, reminders and recipes stay free. Sharing needs its own Core Data or CloudKit layer, because SwiftData can't share.
