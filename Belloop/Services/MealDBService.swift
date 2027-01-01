@@ -70,14 +70,20 @@ enum SweetRule {
     static let commonIngredients = ["Sugar", "Caster Sugar", "Brown Sugar", "Icing Sugar",
                                     "Vanilla", "Vanilla Extract", "Cinnamon", "Raisins"]
 
-    private static let sweet: Set<String> = [
+    // the words of a list, in the same form as the words of an ingredient. without this "molasses",
+    // "hummus" and "asparagus" never matched: the ingredient loses its final s, the list kept it
+    private static func words(_ list: [String]) -> Set<String> {
+        Set(list.flatMap { IngredientMatcher.orderedTokens($0) })
+    }
+
+    private static let sweet = words([
         "vanilla", "chocolate", "cocoa", "cacao", "icing", "condensed", "jam", "marmalade", "caramel", "cinnamon",
         "raisin", "sultana", "apricot", "date", "cherry", "strawberry", "raspberry", "blackberry", "blueberry"
-    ]
-    private static let sugars: Set<String> = ["sugar", "honey", "syrup", "molasses", "treacle", "jaggery"]
-    private static let savory: Set<String> = [
+    ])
+    private static let sugars = words(["sugar", "honey", "syrup", "molasses", "treacle", "jaggery"])
+    private static let savory = words([
         "onion", "shallot", "scallion", "garlic", "leek", "chive", "tomato", "passata",
-        "pepper", "peppercorn", "chilli", "chili", "chilly", "jalapeno", "scotch", "paprika", "cumin", "turmeric", "curry", "masala",
+        "pepper", "peppercorn", "chilli", "chili", "chillies", "jalapeno", "scotch", "paprika", "cumin", "turmeric", "curry", "masala",
         "mustard", "stock", "bouillon", "broth", "vinegar", "soy", "worcestershire", "mayonnaise", "miso", "tahini", "hummus",
         "beef", "pork", "chicken", "lamb", "turkey", "duck", "veal", "goat", "mincemeat", "bacon", "ham", "sausage",
         "chorizo", "prosciutto", "salami",
@@ -86,7 +92,7 @@ enum SweetRule {
         "cheese", "cheddar", "mozzarella", "parmesan", "feta", "gruyère", "brie",
         "cabbage", "sauerkraut", "celery", "cucumber", "lettuce", "aubergine", "eggplant", "courgette", "broccoli",
         "spinach", "mushroom", "asparagus", "olive", "caper", "bean", "lentil", "chickpea", "pea"
-    ]
+    ])
 
     static func isSweet(_ ingredients: [(name: String, measure: String)]) -> Bool {
         var hasSweet = false
@@ -155,8 +161,6 @@ actor SweetSplit {
         let loaded = waiting ? try? await MealDBCatalog.shared.mayBeSweet()
                              : await MealDBCatalog.shared.loadedMayBeSweet
         if let decided { return decided }   // the other list decided in the meantime
-        // the person switched tabs while Savory was loading: that search is thrown away, so it can't decide
-        if !waiting && Task.isCancelled { return [] }
         let ids = loaded ?? []
         decided = ids
         return ids

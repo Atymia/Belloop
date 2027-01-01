@@ -99,15 +99,11 @@ struct RecipeSheet: View {
             }
             // loads the first time a type is shown. if that type already has a list
             // (or we're coming back from a recipe) nothing happens
-            .task(id: recipeType) {
-                guard results[recipeType] == nil, !loading.contains(recipeType) else { return }
-                await load(recipeType)
-            }
+            .task(id: recipeType) { search(recipeType) }
             // the language is downloaded (or the person said no): search again
             .translationTask(languageConfig) { session in
                 try? await session.prepareTranslation()
-                guard results[recipeType] == nil, !loading.contains(recipeType) else { return }
-                await load(recipeType)
+                search(recipeType)
             }
             .translationTask(translationConfig) { session in
                 await translate(using: session)
@@ -158,8 +154,18 @@ struct RecipeSheet: View {
     // MARK: - Loading
     // "Try Again" on the error screens: back to the spinner, then load
     private func reload() {
-        let type = recipeType
-        results[type] = nil
+        results[recipeType] = nil
+        search(recipeType)
+    }
+
+    // the first search of a type. it has its own Task, so switching tabs doesn't cancel it: it
+    // finishes and saves its list. when .task ran it directly, Sweet -> Savory -> Sweet could leave
+    // the spinner there forever: the cancelled search was still waiting (the sweet lists, or
+    // Apple Intelligence reading a product name), so a new one didn't start, and the old one
+    // ended without saving anything
+    private func search(_ type: RecipeType) {
+        guard results[type] == nil, !loading.contains(type) else { return }
+        loading.insert(type)
         Task { await load(type) }
     }
 
@@ -194,7 +200,7 @@ struct RecipeSheet: View {
             shown.removeAll()
             result = await MealDBService.recipes(for: chosen, pantry: others, type: type, split: sweetSplit, excluding: [])
         }
-        guard !Task.isCancelled else { return }   // the sheet was closed, ignore
+        guard !Task.isCancelled else { return }   // a pull to refresh that was stopped: keep the old list
 
         // only the very first search can choose the tab, never after the user touched the switch
         let isFirstSearch = !startTypeChecked
@@ -229,7 +235,8 @@ struct RecipeSheet: View {
 
     private func translate(using session: TranslationSession) async {
         isTranslating = true
-        defer { isTranslating = false }
+        // cancelled = the other list arrived and a new translation started, which does both lists
+        defer { if !Task.isCancelled { isTranslating = false } }
         for (type, entry) in results where !entry.translated {
             guard case .results(let recipes) = entry.state else { continue }
             do {
@@ -239,6 +246,7 @@ struct RecipeSheet: View {
                 results[type]?.state = .results(translated)
                 results[type]?.translated = true
             } catch {
+                guard !Task.isCancelled else { return }
                 translationFailed = true
                 results[type]?.translated = true
             }
